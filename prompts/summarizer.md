@@ -1,4 +1,4 @@
-Write the notification posted to the "{{area_name}}" code area's GitHub Discussion for a merged pull request that affects it. Subscribers read many of these; keep it tight.
+Write the notification posted to the "{{area_name}}" code area's GitHub Discussion for a merged pull request that affects it. The reader should grasp the high-level change for this area in seconds. Write for a skim.
 
 ## Area: {{area_name}} (`{{area_id}}`)
 
@@ -22,11 +22,12 @@ Files changed:
 
 ## Write
 
-- Open with the pull request link above.
-- Say what changed in this area, and what subscribers can now do, must now do, or should watch for.
-- Flag breaking changes, changed defaults, migrations, or changed trust boundaries, if any.
+- Open with one sentence: the pull request link above, then what it means for this area.
+- Then only what a developer in this area must know: new capabilities, changed behavior, and breaking changes, changed defaults, or migrations (bold-labeled when present).
+- Concepts over code. Name an action, API, or type only when the reader would call or handle it; leave out constants, file paths, internal helpers, and refactors that change no behavior.
+- Clean GitHub Markdown: short bullets, and a table when comparing items or before/after values. No headings, no sign-off.
 - Nothing about other areas; only claims the diff and code support.
-- 2 to 6 sentences or a few bullets of GitHub Markdown. No headings, no sign-off.
+- If the change alters a flow (who calls whom, in what order), end with a before/after Mermaid `sequenceDiagram` pair inside `<details><summary>Diagrams</summary>` … `</details>`. Omit it otherwise.
 
 ## Output
 
