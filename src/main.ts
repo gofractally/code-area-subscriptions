@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkModels } from "./agents.ts";
 import { filterAreas, loadAreas, type Area } from "./config.ts";
 import { Discussions, type AreaDiscussion, type ReconcileResult } from "./discussions.ts";
 import { GitHub, type PullRequest } from "./github.ts";
@@ -155,6 +156,7 @@ async function main(): Promise<void> {
     if (settings.prefilterEnabled && !typesafeKey) {
       throw new Error("typesafe-api-key is required when the prefilter is enabled (set prefilter: false to disable it)");
     }
+    await checkModels(cursorKey, [settings.classifierModel, settings.summarizerModel]);
     const actionRoot = fileURLToPath(new URL("..", import.meta.url));
     const prompts = await loadPrompts(input("prompts-path", join(actionRoot, "prompts")));
     const timeoutMs = numberInput("agent-timeout-minutes", 15, { min: 1 }) * 60_000;

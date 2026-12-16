@@ -1,5 +1,5 @@
 import { resolve, sep } from "node:path";
-import { Agent, CursorAgentError, type ModelSelection, type Run, type RunResult, type TokenUsage } from "@cursor/sdk";
+import { Agent, Cursor, CursorAgentError, type ModelSelection, type Run, type RunResult, type TokenUsage } from "@cursor/sdk";
 import * as z from "zod";
 import * as log from "./log.ts";
 
@@ -35,6 +35,24 @@ export function parseModel(value: string): ModelSelection {
     .object({ id: z.string().min(1), params: z.array(z.object({ id: z.string(), value: z.string() })).optional() })
     .parse(JSON.parse(trimmed));
   return parsed;
+}
+
+/** Fails fast with the valid ids when a configured model is not available to the API key. */
+export async function checkModels(apiKey: string, models: string[]): Promise<void> {
+  let available: Awaited<ReturnType<typeof Cursor.models.list>>;
+  try {
+    available = await Cursor.models.list({ apiKey });
+  } catch (err) {
+    log.warning(`Could not list Cursor models to validate configuration: ${log.errorMessage(err)}`);
+    return;
+  }
+  const known = new Set(available.flatMap((m) => [m.id, ...(m.aliases ?? [])]));
+  const missing = models.map((m) => parseModel(m).id).filter((id) => !known.has(id));
+  if (missing.length > 0) {
+    throw new Error(
+      `model(s) not available to this Cursor API key: ${missing.join(", ")}. Available: ${available.map((m) => m.id).join(", ")}`,
+    );
+  }
 }
 
 const READ_ONLY_TOOLS = ["read", "grep", "glob", "ls"];
