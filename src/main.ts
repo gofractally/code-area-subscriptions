@@ -121,7 +121,7 @@ async function main(): Promise<void> {
     jevModel: input("jev-model", "jev-latest"),
     prefilterEnabled: booleanInput("prefilter", true),
     prefilterThreshold: numberInput("prefilter-threshold", 0.08),
-    prefilterMaxInputChars: numberInput("prefilter-max-input-chars", 400_000, { min: 1, integer: true }),
+    prefilterMaxInputChars: numberInput("prefilter-max-input-chars", 75_000, { min: 1, integer: true }),
     maxConcurrency: numberInput("max-concurrency", 4, { min: 1, integer: true }),
     maxInlineDiffChars: numberInput("max-inline-diff-chars", 150_000, { min: 0, integer: true }),
   };

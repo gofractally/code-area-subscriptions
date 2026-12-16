@@ -80,7 +80,7 @@ inputs:
     default: "0.08"
   prefilter-max-input-chars:
     description: Diffs longer than this skip the prefilter and go straight to classification.
-    default: "400000"
+    default: "75000"
   max-concurrency:
     description: Maximum number of areas evaluated concurrently per PR.
     default: "4"

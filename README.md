@@ -122,7 +122,7 @@ PR selection, in priority order: `pull-requests` (explicit numbers), then `lates
 | `jev-model` | `jev-latest` | Jev model. Pin a concrete version for reproducible comparisons. |
 | `prefilter` | `true` | Set to `false` to send every area to the classifier. |
 | `prefilter-threshold` | `0.08` | Short-circuit when Jev's probability is at or below this value. |
-| `prefilter-max-input-chars` | `400000` | Larger diffs skip Jev and go straight to classification. |
+| `prefilter-max-input-chars` | `75000` | Larger diffs skip Jev and go straight to classification. |
 | `max-concurrency` | `4` | Areas evaluated concurrently per PR. |
 | `max-inline-diff-chars` | `150000` | Larger diffs are not inlined in agent prompts; the agent reads them from a file instead. |
 | `agent-timeout-minutes` | `15` | Timeout per agent run. |
