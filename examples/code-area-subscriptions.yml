@@ -17,8 +17,6 @@ on:
   pull_request_target:
     types: [closed]
     branches: [main]
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -45,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      MODE: ${{ github.event_name == 'schedule' && 'reconcile' || inputs.mode || 'notify' }}
+      MODE: ${{ inputs.mode || 'notify' }}
     steps:
       - name: Check out repository history
         if: env.MODE != 'reconcile'

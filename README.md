@@ -51,7 +51,7 @@ Areas are a JSON array in a repository variable, `CODE_AREAS` by default:
 | `name` | Human-readable name, used as the discussion title. Renaming an area updates the title and keeps the discussion and its subscribers. |
 | `description` | The semantic criteria the agents classify against. Say what is in scope and, just as importantly, what is out of scope. |
 
-The action validates the configuration on every run and fails with a precise message on malformed JSON, missing fields, bad ids, or duplicate ids. To add, edit, or remove an area, edit the variable (**Settings → Secrets and variables → Actions → Variables**, or `gh variable set CODE_AREAS -R owner/repo < areas.json`). No code change is needed.
+The action validates the configuration on every run and fails with a precise message on malformed JSON, missing fields, bad ids, or duplicate ids. To add, edit, or remove an area, edit the variable (**Settings → Secrets and variables → Actions → Variables**, or `gh variable set CODE_AREAS -R owner/repo < areas.json`). No code change is needed. Discussions pick up the change on the next merged PR, or immediately if you run the workflow with `mode: reconcile`.
 
 ## Discussions
 
@@ -83,7 +83,7 @@ Each notification comment carries a hidden `<!-- code-area-subscriptions:notific
 
 The action needs a full-history clone of the target repository (`actions/checkout` with `fetch-depth: 0`) at `repository-path`, except in `reconcile` mode. It fetches PR heads from that clone's `origin` remote when they are missing. For private repositories, keep `persist-credentials` enabled on the checkout so these fetches can authenticate.
 
-A complete workflow with merged-PR, hourly reconciliation, and manual dispatch triggers is in [`examples/code-area-subscriptions.yml`](examples/code-area-subscriptions.yml).
+A complete workflow with merged-PR and manual dispatch triggers is in [`examples/code-area-subscriptions.yml`](examples/code-area-subscriptions.yml).
 
 ### Modes
 
