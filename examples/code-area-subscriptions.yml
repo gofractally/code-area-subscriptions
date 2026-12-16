@@ -1,0 +1,74 @@
+# Example consuming workflow for Phase 2. Copy it to .github/workflows/ in the
+# target repository (for example gofractally/psibase) once the evaluation
+# results are satisfactory.
+#
+# Prerequisites in the target repository:
+#   - Discussions enabled, with a category named "Code Areas" (Announcement
+#     format, so only maintainers and this workflow can start discussions).
+#   - Repository variable CODE_AREAS.
+#   - Secrets CURSOR_API_KEY and TYPESAFE_API_KEY.
+
+name: Code-area subscriptions
+
+on:
+  # pull_request_target runs in the base repository's context, so merged PRs
+  # from forks also get notifications. This workflow never runs code from the
+  # PR: it only reads the merged revision and its diff.
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: notify, reconcile, or dry-run
+        type: choice
+        options: [notify, reconcile, dry-run]
+        default: notify
+      pull_requests:
+        description: Comma-separated merged PR numbers (notify or dry-run)
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: read
+  discussions: write
+
+concurrency:
+  group: code-area-subscriptions
+  cancel-in-progress: false
+
+jobs:
+  code-areas:
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MODE: ${{ github.event_name == 'schedule' && 'reconcile' || inputs.mode || 'notify' }}
+    steps:
+      - name: Check out repository history
+        if: env.MODE != 'reconcile'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: code-areas
+        uses: gofractally/code-area-subscriptions@v1
+        with:
+          mode: ${{ env.MODE }}
+          areas: ${{ vars.CODE_AREAS }}
+          discussion-category: Code Areas
+          pull-requests: ${{ inputs.pull_requests }}
+          cursor-api-key: ${{ secrets.CURSOR_API_KEY }}
+          typesafe-api-key: ${{ secrets.TYPESAFE_API_KEY }}
+
+      - name: Upload report
+        if: always() && steps.code-areas.outputs.output-dir != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: code-area-subscriptions-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.code-areas.outputs.output-dir }}
+          retention-days: 30

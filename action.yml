@@ -1,0 +1,167 @@
+name: Code-area subscriptions
+description: Classify merged pull requests against semantic code areas and notify each area's GitHub Discussion subscribers.
+author: gofractally
+branding:
+  icon: bell
+  color: blue
+
+inputs:
+  mode:
+    description: "`notify` (reconcile discussions, classify, and post notifications), `reconcile` (discussions only), or `dry-run` (classify and summarize without any GitHub writes)."
+    default: notify
+  github-token:
+    description: Token for the target repository. Needs `discussions:write` for notify/reconcile, and read access to pull requests.
+    default: ${{ github.token }}
+  repository:
+    description: Target repository (owner/name) whose pull requests are classified and whose discussions are managed.
+    default: ${{ github.repository }}
+  repository-path:
+    description: Path to a git clone of the target repository with full history (`actions/checkout` with `fetch-depth 0`). Its `origin` remote is used to fetch missing PR commits.
+    default: ${{ github.workspace }}
+  areas:
+    description: Area configuration as a JSON array of {id, name, description}. When empty, it is read from the `areas-variable` repository variable.
+    default: ""
+  areas-variable:
+    description: Name of the repository variable holding the area configuration.
+    default: CODE_AREAS
+  areas-repository:
+    description: Repository that holds `areas-variable`. Defaults to `repository`.
+    default: ""
+  areas-token:
+    description: Token used to read `areas-variable` (needs the `Variables: read` repository permission on `areas-repository`). Defaults to `github-token`.
+    default: ""
+  area-filter:
+    description: Comma-separated area ids to evaluate. Empty evaluates every area.
+    default: ""
+  discussion-category:
+    description: Name or slug of the discussion category that holds one discussion per area. Required for notify and reconcile.
+    default: ""
+  pull-requests:
+    description: Comma-separated merged PR numbers to evaluate. When this and the other selectors are empty, the PR from the triggering `pull_request`/`pull_request_target` event is used.
+    default: ""
+  latest:
+    description: Evaluate the N most recently merged PRs into `base-branch`.
+    default: ""
+  merged-since:
+    description: Evaluate PRs merged into `base-branch` at or after this date (ISO 8601). Can be combined with `merged-until` and `latest`.
+    default: ""
+  merged-until:
+    description: Evaluate PRs merged into `base-branch` at or before this date (ISO 8601).
+    default: ""
+  base-branch:
+    description: Base branch for `latest`/`merged-since`/`merged-until`. Defaults to the repository's default branch.
+    default: ""
+  max-pull-requests:
+    description: Refuse to run when the selection exceeds this many PRs.
+    default: "100"
+  cursor-api-key:
+    description: Cursor API key (user key or team service-account key) used to run the classifier and summarizer agents.
+    default: ""
+  typesafe-api-key:
+    description: TypeSafe API key used for the Jev prefilter. Required unless `prefilter` is false.
+    default: ""
+  classifier-model:
+    description: Model for per-area classification agents. A model id or a JSON ModelSelection such as {"id":"composer-2.5","params":[{"id":"fast","value":"true"}]}.
+    default: composer-2.5
+  summarizer-model:
+    description: Model for notification summaries. Same format as `classifier-model`.
+    default: claude-sonnet-5-5
+  jev-model:
+    description: Jev model id for the prefilter.
+    default: jev-latest
+  prefilter:
+    description: Run the Jev prefilter. Set to false to send every area to the classifier.
+    default: "true"
+  prefilter-threshold:
+    description: Skip classification for an area when Jev's probability is at or below this value (0 to 1).
+    default: "0"
+  prefilter-max-input-chars:
+    description: Diffs longer than this skip the prefilter and go straight to classification.
+    default: "400000"
+  max-concurrency:
+    description: Maximum number of areas evaluated concurrently per PR.
+    default: "4"
+  max-inline-diff-chars:
+    description: Diffs up to this size are included in agent prompts; larger diffs are read from a file by the agent.
+    default: "150000"
+  agent-timeout-minutes:
+    description: Per-run timeout for each classifier or summarizer agent.
+    default: "15"
+  prompts-path:
+    description: Directory containing prefilter.md, classifier.md and summarizer.md. Defaults to the prompts shipped with the action.
+    default: ""
+  output-dir:
+    description: Where results.json and report.md are written. Defaults to $RUNNER_TEMP/code-area-subscriptions.
+    default: ""
+
+outputs:
+  results-path:
+    description: Path to the machine-readable results.json.
+    value: ${{ steps.run.outputs.results-path }}
+  report-path:
+    description: Path to the human-readable report.md.
+    value: ${{ steps.run.outputs.report-path }}
+  output-dir:
+    description: Directory containing results.json and report.md.
+    value: ${{ steps.run.outputs.output-dir }}
+  notifications:
+    description: JSON array of {pr, area, status, url} for each notification that was posted, already existed, or would be posted.
+    value: ${{ steps.run.outputs.notifications }}
+  discussions:
+    description: JSON object mapping area id to discussion URL (notify and reconcile modes).
+    value: ${{ steps.run.outputs.discussions }}
+  error-count:
+    description: Number of failed or incomplete evaluations.
+    value: ${{ steps.run.outputs.error-count }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: ${{ github.action_path }}/package-lock.json
+
+    - name: Install action dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+    - id: run
+      name: Run code-area subscriptions
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/src/main.ts"
+      env:
+        GITHUB_ACTION_PATH: ${{ github.action_path }}
+        ACTION_REF: ${{ github.action_ref }}
+        ACTION_REPOSITORY: ${{ github.action_repository }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_REPOSITORY_PATH: ${{ inputs.repository-path }}
+        INPUT_AREAS: ${{ inputs.areas }}
+        INPUT_AREAS_VARIABLE: ${{ inputs.areas-variable }}
+        INPUT_AREAS_REPOSITORY: ${{ inputs.areas-repository }}
+        INPUT_AREAS_TOKEN: ${{ inputs.areas-token }}
+        INPUT_AREA_FILTER: ${{ inputs.area-filter }}
+        INPUT_DISCUSSION_CATEGORY: ${{ inputs.discussion-category }}
+        INPUT_PULL_REQUESTS: ${{ inputs.pull-requests }}
+        INPUT_LATEST: ${{ inputs.latest }}
+        INPUT_MERGED_SINCE: ${{ inputs.merged-since }}
+        INPUT_MERGED_UNTIL: ${{ inputs.merged-until }}
+        INPUT_BASE_BRANCH: ${{ inputs.base-branch }}
+        INPUT_MAX_PULL_REQUESTS: ${{ inputs.max-pull-requests }}
+        INPUT_CURSOR_API_KEY: ${{ inputs.cursor-api-key }}
+        INPUT_TYPESAFE_API_KEY: ${{ inputs.typesafe-api-key }}
+        INPUT_CLASSIFIER_MODEL: ${{ inputs.classifier-model }}
+        INPUT_SUMMARIZER_MODEL: ${{ inputs.summarizer-model }}
+        INPUT_JEV_MODEL: ${{ inputs.jev-model }}
+        INPUT_PREFILTER: ${{ inputs.prefilter }}
+        INPUT_PREFILTER_THRESHOLD: ${{ inputs.prefilter-threshold }}
+        INPUT_PREFILTER_MAX_INPUT_CHARS: ${{ inputs.prefilter-max-input-chars }}
+        INPUT_MAX_CONCURRENCY: ${{ inputs.max-concurrency }}
+        INPUT_MAX_INLINE_DIFF_CHARS: ${{ inputs.max-inline-diff-chars }}
+        INPUT_AGENT_TIMEOUT_MINUTES: ${{ inputs.agent-timeout-minutes }}
+        INPUT_PROMPTS_PATH: ${{ inputs.prompts-path }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}

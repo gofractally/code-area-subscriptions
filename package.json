@@ -1,0 +1,23 @@
+{
+  "name": "code-area-subscriptions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Semantic code-area subscriptions: notify GitHub Discussions subscribers about merged PRs that affect their area",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@cursor/sdk": "1.6.0",
+    "@grok/agent-sdk": "0.8.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.0.2"
+  }
+}
