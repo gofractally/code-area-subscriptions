@@ -29,7 +29,7 @@ on:
         default: enabled
       prefilter_threshold:
         description: Short-circuit when Jev probability ≤ this value
-        default: "0"
+        default: "0.08"
       classifier_model:
         description: Classifier model
         default: composer-2.5

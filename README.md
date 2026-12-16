@@ -6,7 +6,7 @@ Each **code area** is a semantic definition stored in a repository variable. Eve
 
 Classification is purely semantic, with no path matching. It runs in two stages so that most areas never need an expensive agent run:
 
-1. **Jev prefilter.** For each area, [Jev](https://docs.grok.com/build/agents-window/agent-sdk/guides/jev) estimates the probability that the diff affects the area. If the probability is at or below the threshold (default `0`), classification for that area stops there. Jev only ever stops work early: it never marks an area affected and never triggers a notification. If Jev errors, returns an invalid answer, or the diff is too large for it, the area goes on to stage 2.
+1. **Jev prefilter.** For each area, [Jev](https://docs.grok.com/build/agents-window/agent-sdk/guides/jev) estimates the probability that the diff affects the area. If the probability is at or below the threshold (default `0.08`), classification for that area stops there. Jev only ever stops work early: it never marks an area affected and never triggers a notification. If Jev errors, returns an invalid answer, or the diff is too large for it, the area goes on to stage 2.
 2. **Composer classification.** For each area that passes the prefilter, an independent Composer 2.5 agent (run through the [Cursor SDK](https://cursor.com/docs/sdk/typescript)) gets the area definition, the diff, and read-only access to the repository at the merged revision. It returns `{ affected, relevantFiles, reasoning }`. It never sees Jev's score.
 
 For each affected area, a Sonnet agent writes the notification. Deterministic TypeScript, not the agent, posts it to the discussion.
@@ -118,7 +118,7 @@ PR selection, in priority order: `pull-requests` (explicit numbers), then `lates
 | `summarizer-model` | `claude-sonnet-5-5` | Model id or JSON `ModelSelection`, independent of the classifier. |
 | `jev-model` | `jev-latest` | Jev model. Pin a concrete version for reproducible comparisons. |
 | `prefilter` | `true` | Set to `false` to send every area to the classifier. |
-| `prefilter-threshold` | `0` | Short-circuit when Jev's probability is at or below this value. |
+| `prefilter-threshold` | `0.08` | Short-circuit when Jev's probability is at or below this value. |
 | `prefilter-max-input-chars` | `400000` | Larger diffs skip Jev and go straight to classification. |
 | `max-concurrency` | `4` | Areas evaluated concurrently per PR. |
 | `max-inline-diff-chars` | `150000` | Larger diffs are not inlined in agent prompts; the agent reads them from a file instead. |
