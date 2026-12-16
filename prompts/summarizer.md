@@ -1,4 +1,4 @@
-Write the notification posted to the "{{area_name}}" code area's GitHub Discussion for a merged pull request that affects it. The reader should grasp the high-level change for this area in seconds.
+Write the notification posted to the "{{area_name}}" code area's GitHub Discussion for a merged pull request that affects it. The reader should grasp what changed for this area in seconds. Be terse: every sentence must tell them something they need.
 
 ## Area: {{area_name}} (`{{area_id}}`)
 
@@ -23,27 +23,17 @@ Files changed:
 ## Format
 
 ````markdown
-[#N: title](url) <one paragraph: what changes for this area and why, before vs. after in plain terms>
+[#N: title](url)
 
-### 1. <Change, usually named by the action, interface, or type, in backticks>
+### 1. <Change, named by the action, interface, or type, in backticks>
 
-<A few sentences: new behavior, what it replaced, and what a developer in this area must now do or watch for.>
+<One to three sentences: new behavior vs. old, and what a developer in this area must now do.>
 
 <details>
-<summary>Before / after</summary>
+<summary>Diagram</summary>
 
 ```mermaid
-flowchart LR
-  subgraph Before
-    ...
-  end
-```
-
-```mermaid
-flowchart LR
-  subgraph After
-    ...
-  end
+...
 ```
 
 </details>
@@ -51,23 +41,17 @@ flowchart LR
 ### 2. ...
 ````
 
-- Cover only this area. One numbered section per behavior or interface change, grouped by behavior, not by file. When there is a single change, the paragraph alone is enough: no sections.
-- Mark breaking changes, changed defaults, and migrations in bold where they occur.
-- Direct and technical; as short as it can be while covering every change to this area. No headings beyond the numbered sections, no closing summary, no sign-off.
-- Name actions, interfaces, and types exactly as in code, in backticks, and only when the reader would call or handle them. Leave out constants, file paths, internal helpers, and refactors that change no behavior.
-- A small table is fine for short enumerable facts; explanation goes in prose, not cells.
-- State incomplete pieces plainly (for example, "action added, returns `NotYetImplemented`").
+- First line is the pull request link alone. No overview paragraph.
+- One numbered section per behavior or interface change to this area, grouped by behavior, not by file; at most three. A single change gets one sentence or two under the link, no section heading.
+- Bold **Breaking**, **Changed default**, or **Migration** where they apply.
+- Name actions, interfaces, and types exactly as in code, in backticks, only when the reader would call or handle them. Leave out error strings, constants and limits, file paths, internal helpers, UI minutiae, and refactors that change no behavior.
+- Changes outside this area's focus get at most one clause.
+- A small table is fine for short enumerable facts.
 - Only claims the diff and code support.
 
 ## Diagrams
 
-Add a before/after diagram only where a flow changed. It shows which component is responsible for what before and after; it is not a call graph.
-
-- One straight chain per side, 3–5 nodes. No branches, decision diamonds, or error paths.
-- Nodes are components (`homepage`, `login prompt`, `tokens service`), not function names. At most one short responsibility line on the node that changed (`checks owner`); `<br/>` for line breaks; quote labels that contain punctuation.
-- End the chain at the state that changes, drawn as a store node (`[(token icons)]`).
-- When one flow change runs through the whole notification, put a single diagram after the opening paragraph instead of one per section.
-- If the difference between Before and After isn't visible within a couple of seconds, simplify.
+Add one only when a picture conveys the change faster than the prose: pick whatever Mermaid diagram type does that best. Collapse it in `<details><summary>Diagram</summary>`. Keep it small, label components rather than functions, and drop it if Before and After would look nearly the same.
 
 ## Output
 
