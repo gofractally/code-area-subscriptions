@@ -128,7 +128,7 @@ async function main(): Promise<void> {
   if (settings.prefilterThreshold > 1) throw new Error("prefilter-threshold must be between 0 and 1");
 
   const category = input("discussion-category");
-  const discussions = new Discussions(client, repo);
+  const discussions = new Discussions(client, input("discussion-repository", repo), repo);
   let reconcile: ReconcileResult | undefined;
   if (mode === "notify" || mode === "reconcile") {
     if (!category) throw new Error(`discussion-category is required in ${mode} mode`);

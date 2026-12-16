@@ -36,6 +36,9 @@ inputs:
   discussion-category:
     description: Name or slug of the discussion category that holds one discussion per area. Required for notify and reconcile.
     default: ""
+  discussion-repository:
+    description: Repository holding the discussions, when it differs from `repository` (e.g. a sandbox). `github-token` needs discussion write access to it.
+    default: ""
   pull-requests:
     description: Comma-separated merged PR numbers to evaluate. When this and the other selectors are empty, the PR from the triggering `pull_request`/`pull_request_target` event is used.
     default: ""
@@ -151,6 +154,7 @@ runs:
         INPUT_AREAS_TOKEN: ${{ inputs.areas-token }}
         INPUT_AREA_FILTER: ${{ inputs.area-filter }}
         INPUT_DISCUSSION_CATEGORY: ${{ inputs.discussion-category }}
+        INPUT_DISCUSSION_REPOSITORY: ${{ inputs.discussion-repository }}
         INPUT_PULL_REQUESTS: ${{ inputs.pull-requests }}
         INPUT_LATEST: ${{ inputs.latest }}
         INPUT_MERGED_SINCE: ${{ inputs.merged-since }}

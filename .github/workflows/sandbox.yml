@@ -1,0 +1,65 @@
+name: Sandbox notifications
+
+# Runs notify mode against real merged PRs of the target repository, but
+# reconciles and posts to this repository's discussions, so notifications
+# can be reviewed without touching the target repository.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull_requests:
+        description: Comma-separated PR numbers of the target repository
+        required: true
+      area_ids:
+        description: Comma-separated area ids to evaluate (empty = all)
+        required: false
+      summarizer_model:
+        description: Summarizer model
+        default: claude-sonnet-5-5
+      max_concurrency:
+        description: Areas evaluated concurrently per PR
+        default: "4"
+
+permissions:
+  contents: read
+  pull-requests: read
+  discussions: write
+
+concurrency:
+  group: sandbox-notifications
+
+env:
+  TARGET_REPOSITORY: ${{ vars.TARGET_REPOSITORY || 'gofractally/psibase' }}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check out target repository
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.TARGET_REPOSITORY }}
+          path: target
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./
+        with:
+          mode: notify
+          repository: ${{ env.TARGET_REPOSITORY }}
+          repository-path: target
+          discussion-repository: ${{ github.repository }}
+          discussion-category: Code Areas
+          github-token: ${{ github.token }}
+          areas-token: ${{ secrets.PSIBASE_VARIABLES_TOKEN }}
+          cursor-api-key: ${{ secrets.CURSOR_API_KEY }}
+          typesafe-api-key: ${{ secrets.TYPESAFE_API_KEY }}
+          pull-requests: ${{ inputs.pull_requests }}
+          area-filter: ${{ inputs.area_ids }}
+          summarizer-model: ${{ inputs.summarizer_model }}
+          max-concurrency: ${{ inputs.max_concurrency }}

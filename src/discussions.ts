@@ -75,10 +75,13 @@ function byNumber(a: AreaDiscussion, b: AreaDiscussion): number {
 export class Discussions {
   readonly #client: GitHub;
   readonly #repo: string;
+  readonly #pullRepo: string;
 
-  constructor(client: GitHub, repo: string) {
+  /** `repo` holds the discussions; `pullRepo` is the repository whose pull requests are announced. */
+  constructor(client: GitHub, repo: string, pullRepo: string = repo) {
     this.#client = client;
     this.#repo = repo;
+    this.#pullRepo = pullRepo;
   }
 
   async getCategory(nameOrSlug: string): Promise<Category> {
@@ -350,7 +353,7 @@ export class Discussions {
   }
 
   async findNotification(discussion: AreaDiscussion, pr: number, areaId: string): Promise<string | undefined> {
-    return (await this.#findMarked(discussion.id, notificationMarker(this.#repo, pr, areaId)))[0]?.url;
+    return (await this.#findMarked(discussion.id, notificationMarker(this.#pullRepo, pr, areaId)))[0]?.url;
   }
 
   /**
@@ -364,7 +367,7 @@ export class Discussions {
     areaId: string,
     body: string,
   ): Promise<{ status: "posted" | "already-posted"; url: string }> {
-    const marker = notificationMarker(this.#repo, pr, areaId);
+    const marker = notificationMarker(this.#pullRepo, pr, areaId);
     if (!body.includes(marker)) throw new Error("notification body is missing its marker");
     const before = (await this.#findMarked(discussion.id, marker))[0];
     if (before) return { status: "already-posted", url: before.url };

@@ -109,6 +109,7 @@ PR selection, in priority order: `pull-requests` (explicit numbers), then `lates
 | `areas-token` | `github-token` | Token with `Variables: read` on `areas-repository`. |
 | `area-filter` | | Comma-separated area ids to evaluate. |
 | `discussion-category` | | Category name or slug. Required for notify and reconcile. |
+| `discussion-repository` | `repository` | Repository holding the discussions, when it differs from `repository` (e.g. a sandbox). |
 | `pull-requests` | | Comma-separated merged PR numbers. |
 | `latest` | | The N most recently merged PRs into `base-branch`. |
 | `merged-since` / `merged-until` | | ISO 8601 merge date bounds. |
