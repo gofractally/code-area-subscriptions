@@ -28,7 +28,7 @@ inputs:
     description: Repository that holds `areas-variable`. Defaults to `repository`.
     default: ""
   areas-token:
-    description: Token used to read `areas-variable` (needs the `Variables: read` repository permission on `areas-repository`). Defaults to `github-token`.
+    description: "Token used to read `areas-variable` (needs the `Variables: read` repository permission on `areas-repository`). Defaults to `github-token`."
     default: ""
   area-filter:
     description: Comma-separated area ids to evaluate. Empty evaluates every area.
