@@ -65,6 +65,8 @@ Reconciliation runs in `notify` and `reconcile` modes. It:
 - leaves discussions for removed areas in place and stops posting to them;
 - overwrites manual edits to discussion bodies. Change the variable instead.
 
+The category also gets one **Code area subscriptions status** discussion for operational notices. When Jev fails for a service reason (authentication, billing, quota, rate limit, or outage), the action still classifies every area with Composer, warns in the run, and comments on the status discussion. It comments again when Jev recovers, and stays quiet while the state is unchanged. Subscribe to it to hear when the TypeSafe account needs attention. Jev rejecting an oversized diff is not a service failure.
+
 Each notification comment carries a hidden `<!-- code-area-subscriptions:notification area=... pr=owner/repo#N -->` marker. That marker is what makes posting idempotent.
 
 ## Usage
@@ -136,6 +138,8 @@ PR selection, in priority order: `pull-requests` (explicit numbers), then `lates
 | `notifications` | JSON array of `{pr, area, status, url}`. |
 | `discussions` | JSON object mapping area id to discussion URL (notify and reconcile). |
 | `error-count` | Number of failed or incomplete evaluations. |
+| `prefilter-errors` | Number of Jev prefilter errors; those areas went to the classifier. |
+| `prefilter-service-errors` | Jev errors caused by the service rather than the diff (auth, billing, quota, rate limit, outage). |
 
 ## Permissions and credentials
 

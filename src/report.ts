@@ -37,6 +37,7 @@ export interface Totals {
     passed: number;
     skipped: number;
     errors: number;
+    serviceErrors: number;
     latencyMs: number;
     usage: Record<string, number>;
   };
@@ -103,7 +104,7 @@ export function computeTotals(pulls: PullResult[]): Totals {
     pullErrors: pulls.filter((p) => p.error).length,
     areaEvaluations: 0,
     alreadyNotified: 0,
-    prefilter: { disabled: 0, shortCircuited: 0, passed: 0, skipped: 0, errors: 0, latencyMs: 0, usage: {} },
+    prefilter: { disabled: 0, shortCircuited: 0, passed: 0, skipped: 0, errors: 0, serviceErrors: 0, latencyMs: 0, usage: {} },
     composerRunsAvoided: 0,
     composerRunsAvoidedPct: 0,
     classifier: { runs: 0, latencyMs: 0, affected: 0, notAffected: 0, errors: 0 },
@@ -126,7 +127,10 @@ export function computeTotals(pulls: PullResult[]): Totals {
     else if (pf.status === "short-circuited") totals.prefilter.shortCircuited++;
     else if (pf.status === "passed") totals.prefilter.passed++;
     else if (pf.status === "skipped") totals.prefilter.skipped++;
-    else totals.prefilter.errors++;
+    else {
+      totals.prefilter.errors++;
+      if (pf.errorKind === "service") totals.prefilter.serviceErrors++;
+    }
 
     const c = area.classification;
     if (c) {
@@ -258,7 +262,7 @@ function renderOverview(results: RunResults): string {
     "",
     "| Stage | Result | Latency (total) | Tokens | Cost |",
     "|---|---|---|---|---|",
-    `| Jev prefilter | ${t.prefilter.shortCircuited} short-circuited, ${t.prefilter.passed} passed, ${t.prefilter.skipped} skipped, ${t.prefilter.errors} errors | ${seconds(t.prefilter.latencyMs)} | ${jevUsage || "n/a"} | n/a |`,
+    `| Jev prefilter | ${t.prefilter.shortCircuited} short-circuited, ${t.prefilter.passed} passed, ${t.prefilter.skipped} skipped, ${t.prefilter.errors} errors (${t.prefilter.serviceErrors} service) | ${seconds(t.prefilter.latencyMs)} | ${jevUsage || "n/a"} | n/a |`,
     `| Composer classification | ${t.classifier.affected} affected, ${t.classifier.notAffected} not affected, ${t.classifier.errors} errors | ${seconds(t.classifier.latencyMs)} | ${tokens(t.classifier.usage)} | ${cost(t.classifier.costCents)} |`,
     `| Summarization | ${t.summarizer.runs} runs, ${t.summarizer.errors} errors | ${seconds(t.summarizer.latencyMs)} | ${tokens(t.summarizer.usage)} | ${cost(t.summarizer.costCents)} |`,
     "",

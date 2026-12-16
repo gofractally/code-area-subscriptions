@@ -23,9 +23,16 @@ export interface PrefilterResult {
   latencyMs?: number;
   usage?: unknown;
   error?: string;
+  /** `input`: Jev rejected this diff (e.g. too many tokens). `service`: Jev itself is unusable (auth, billing, quota, outage). */
+  errorKind?: "input" | "service";
 }
 
 const TRANSIENT = /\((?:408|409|425|429|5\d\d)\)|fetch failed|ECONNRESET|ETIMEDOUT|socket/i;
+const INPUT_ERROR = /\((?:400|413)\)/;
+
+function failed(error: string, latencyMs?: number): PrefilterResult {
+  return { status: "error", latencyMs, error, errorKind: INPUT_ERROR.test(error) ? "input" : "service" };
+}
 
 /**
  * Jev is an early-termination optimization only: anything other than a valid
@@ -69,7 +76,7 @@ export async function prefilter(options: PrefilterOptions, area: Area, diff: str
         usage: raw?.usage,
       };
       if (!Number.isFinite(probability) || probability < 0 || probability > 1) {
-        return { status: "error", ...meta, error: `invalid probability ${String(probability)}` };
+        return { ...meta, status: "error", error: `invalid probability ${String(probability)}`, errorKind: "service" };
       }
       return {
         status: probability <= options.threshold ? "short-circuited" : "passed",
@@ -83,8 +90,8 @@ export async function prefilter(options: PrefilterOptions, area: Area, diff: str
         await sleep(2000);
         continue;
       }
-      return { status: "error", latencyMs: Math.round(performance.now() - started), error: lastError };
+      return failed(lastError, Math.round(performance.now() - started));
     }
   }
-  return { status: "error", error: lastError };
+  return failed(lastError);
 }

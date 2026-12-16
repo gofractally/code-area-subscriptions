@@ -230,6 +230,9 @@ async function main(): Promise<void> {
     const errorCount =
       t.pullErrors + t.areaErrors + t.classifier.errors + t.notifications.errors;
     log.setOutput("error-count", String(errorCount));
+    log.setOutput("prefilter-errors", String(t.prefilter.errors));
+    log.setOutput("prefilter-service-errors", String(t.prefilter.serviceErrors));
+    if (settings.prefilterEnabled) await reportJevStatus(results, discussions, mode === "notify" ? reconcile?.status : undefined);
     log.info(
       `Done: ${t.areaEvaluations} area evaluations, ${t.composerRunsAvoided} Composer runs avoided ` +
         `(${t.composerRunsAvoidedPct.toFixed(1)}%), ${t.classifier.affected} affected, ${errorCount} errors. Report: ${reportPath}`,
@@ -251,6 +254,45 @@ async function main(): Promise<void> {
       "discussions",
       JSON.stringify(Object.fromEntries([...reconcile.discussions].map(([id, d]) => [id, d.url]))),
     );
+  }
+}
+
+/**
+ * Jev service errors never block notifications (Composer covers those areas),
+ * so they are surfaced as a warning and, when a status discussion is given,
+ * as a comment there whenever Jev starts failing or recovers.
+ */
+async function reportJevStatus(
+  results: RunResults,
+  discussions: Discussions,
+  statusDiscussion: AreaDiscussion | undefined,
+): Promise<void> {
+  const t = results.totals.prefilter;
+  const answered = t.passed + t.shortCircuited;
+  const example = results.pulls
+    .flatMap((p) => p.areas)
+    .find((a) => a.prefilter?.errorKind === "service")?.prefilter?.error;
+  if (t.serviceErrors > 0) {
+    log.warning(
+      `Jev failed on ${t.serviceErrors} area checks for service reasons (e.g. ${example}); Composer classified those areas instead. ` +
+        "Check the TypeSafe account's funds and the TYPESAFE_API_KEY secret.",
+    );
+  }
+  if (!statusDiscussion) return;
+  const state = t.serviceErrors > 0 ? "failing" : answered > 0 ? "ok" : undefined;
+  if (!state) return;
+  const runLink = results.run.url ? `[this run](${results.run.url})` : "this run";
+  const message =
+    state === "failing"
+      ? `**The Jev prefilter is failing.** In ${runLink}, Jev failed on ${t.serviceErrors} of ${t.serviceErrors + answered} area checks, ` +
+        "so Composer classified those areas instead. Notifications are unaffected, but classification costs more until Jev recovers.\n\n" +
+        `Example error: \`${example}\`\n\nCheck the TypeSafe account's funds and the \`TYPESAFE_API_KEY\` secret.`
+      : `**The Jev prefilter has recovered.** It answered normally in ${runLink}.`;
+  try {
+    const posted = await discussions.recordJevStatus(statusDiscussion, state, message);
+    if (posted.status === "posted") log.info(`Posted Jev ${state} notice: ${posted.url}`);
+  } catch (err) {
+    log.warning(`Could not post the Jev status notice: ${log.errorMessage(err)}`);
   }
 }
 

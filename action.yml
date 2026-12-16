@@ -113,6 +113,12 @@ outputs:
   error-count:
     description: Number of failed or incomplete evaluations.
     value: ${{ steps.run.outputs.error-count }}
+  prefilter-errors:
+    description: Number of Jev prefilter errors; those areas went to the classifier.
+    value: ${{ steps.run.outputs.prefilter-errors }}
+  prefilter-service-errors:
+    description: Jev errors caused by the service rather than the diff (auth, billing, quota, rate limit, outage).
+    value: ${{ steps.run.outputs.prefilter-service-errors }}
 
 runs:
   using: composite
